@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>多图加水印工具</title>
+  <style>
+    :root {
+      --bg: #f3f7f5;
+      --panel: rgba(255, 255, 255, 0.88);
+      --text: #1f2a37;
+      --muted: #5d6b7a;
+      --accent: #0f766e;
+      --accent-2: #f97316;
+      --line: #d6e3df;
+      --shadow: 0 14px 30px rgba(18, 52, 45, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Manrope", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(15, 118, 110, 0.18), transparent 35%),
+        radial-gradient(circle at 90% 22%, rgba(249, 115, 22, 0.16), transparent 40%),
+        linear-gradient(160deg, #f8fcfa 0%, #ebf2f0 100%);
+      padding: 24px;
+    }
+
+    .layout {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(6px);
+    }
+
+    .control {
+      padding: 20px;
+      position: sticky;
+      top: 18px;
+    }
+
+    .brand {
+      margin: 0 0 14px;
+      font-size: 24px;
+      letter-spacing: 0.02em;
+      color: #0f4f49;
+    }
+
+    .sub {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      color: #334155;
+      font-weight: 600;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    input[type="file"] {
+      width: 100%;
+      border: 1px solid #cbd8d4;
+      border-radius: 12px;
+      background: #fff;
+      color: var(--text);
+      font-size: 14px;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus,
+    input[type="file"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .range-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .range-val {
+      width: 54px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: #0f4f49;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .switch-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: #334155;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 11px 10px;
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .2s ease, opacity .2s ease;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .btn-main {
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), #0f4f49);
+      box-shadow: 0 8px 16px rgba(15, 118, 110, 0.24);
+    }
+
+    .btn-sub {
+      color: #1f2937;
+      background: #eef5f2;
+      border: 1px solid #d4e1dc;
+    }
+
+    .btn-wide {
+      margin-top: 10px;
+      width: 100%;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent-2), #ea580c);
+      box-shadow: 0 8px 16px rgba(249, 115, 22, 0.25);
+    }
+
+    .workspace {
+      padding: 16px;
+      min-height: 78vh;
+      overflow: hidden;
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 4px 6px 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      border-radius: 14px;
+      border: 1px solid #d4e0dc;
+      background: #fbfdfc;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      animation: rise .35s ease both;
+    }
+
+    @keyframes rise {
+      from {
+        transform: translateY(8px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .thumb {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: linear-gradient(145deg, #edf4f1, #f8fbfa);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform .22s ease;
+    }
+
+    .thumb:hover img {
+      transform: scale(1.03);
+    }
+
+    .card-body {
+      padding: 10px;
+    }
+
+    .name {
+      margin: 0;
+      font-size: 13px;
+      color: #334155;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .small {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 4px;
+      margin-bottom: 8px;
+    }
+
+    .download {
+      width: 100%;
+      color: #fff;
+      background: #0f766e;
+      font-size: 13px;
+      padding: 9px 8px;
+      border-radius: 10px;
+    }
+
+    .empty {
+      border: 1px dashed #b9ccc5;
+      border-radius: 16px;
+      min-height: 320px;
+      display: grid;
+      place-items: center;
+      color: #6b7280;
+      text-align: center;
+      padding: 22px;
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .preview-modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      background: rgba(17, 24, 39, 0.82);
+      padding: 18px;
+      z-index: 1000;
+    }
+
+    .preview-modal.is-open {
+      display: grid;
+      animation: fadeIn .18s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    .preview-shell {
+      width: min(92vw, 980px);
+      max-height: 90vh;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .preview-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: linear-gradient(160deg, #eff6f3, #e5eeeb);
+      border-bottom: 1px solid #d7e3df;
+    }
+
+    .preview-name {
+      margin: 0;
+      color: #334155;
+      font-size: 13px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .preview-close {
+      border: 1px solid #d2dfda;
+      border-radius: 10px;
+      width: 34px;
+      height: 34px;
+      background: #ffffff;
+      color: #1f2937;
+      font-size: 20px;
+      line-height: 1;
+      padding: 0;
+    }
+
+    .preview-image {
+      width: 100%;
+      height: 100%;
+      max-height: calc(90vh - 64px);
+      object-fit: contain;
+      background: #0b1220;
+      display: block;
+    }
+
+    @media (max-width: 940px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .control {
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <section class="panel control">
+      <h1 class="brand">图片加水印</h1>
+      <p class="sub">支持多张图片批量处理，字体、大小、顺序、反向都可调。</p>
+
+      <div class="field">
+        <label for="files">上传图片（可多选）</label>
+        <input id="files" type="file" accept="image/*" multiple>
+      </div>
+
+      <div class="field">
+        <label for="wmText">水印文字</label>
+        <input id="wmText" type="text" value="仅供内部使用">
+      </div>
+
+      <div class="field">
+        <label for="fontFamily">字体</label>
+        <select id="fontFamily">
+          <option value="Microsoft YaHei">微软雅黑</option>
+          <option value="SimHei">黑体</option>
+          <option value="KaiTi">楷体</option>
+          <option value="FangSong">仿宋</option>
+          <option value="Arial">Arial</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="fontSize">字体大小</label>
+        <div class="range-row">
+          <input id="fontSize" type="range" min="12" max="96" step="1" value="34">
+          <span id="fontSizeVal" class="range-val">34px</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="opacity">透明度</label>
+        <div class="range-row">
+          <input id="opacity" type="range" min="0.05" max="0.8" step="0.01" value="0.2">
+          <span id="opacityVal" class="range-val">0.20</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fontColor">字体颜色</label>
+        <input id="fontColor" type="color" value="#ffffff">
+      </div>
+
+      <div class="field">
+        <label for="angle">倾斜角度</label>
+        <div class="range-row">
+          <input id="angle" type="range" min="5" max="70" step="1" value="28">
+          <span id="angleVal" class="range-val">28°</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="gap">间距（像素）</label>
+        <input id="gap" type="number" min="20" max="400" step="10" value="110">
+      </div>
+
+      <div class="field">
+        <label for="orderMode">文字顺序</label>
+        <select id="orderMode">
+          <option value="normal">正序</option>
+          <option value="reverse">倒序</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>反向控制</label>
+        <div class="switch-group">
+          <label class="check"><input id="reverseFlow" type="checkbox"> 反向铺排</label>
+          <label class="check"><input id="flipAngle" type="checkbox"> 反向倾斜</label>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="renderBtn" class="btn-main">生成预览</button>
+        <button id="clearBtn" class="btn-sub" type="button">清空</button>
+      </div>
+      <button id="downloadAllBtn" class="btn-wide" type="button">下载全部</button>
+    </section>
+
+    <section class="panel workspace">
+      <div class="meta">
+        <span id="countInfo">已上传 0 张</span>
+        <span>导出格式：PNG</span>
+      </div>
+      <div id="resultArea" class="empty">请先上传图片并点击“生成预览”。</div>
+    </section>
+  </main>
+
+  <div id="previewModal" class="preview-modal" aria-hidden="true">
+    <div class="preview-shell" role="dialog" aria-modal="true" aria-label="图片预览">
+      <div class="preview-top">
+        <p id="previewName" class="preview-name"></p>
+        <button id="previewClose" class="preview-close" type="button" aria-label="关闭预览">×</button>
+      </div>
+      <img id="previewImage" class="preview-image" alt="预览图">
+    </div>
+  </div>
+
+  <script>
+    const dom = {
+      files: document.getElementById("files"),
+      wmText: document.getElementById("wmText"),
+      fontFamily: document.getElementById("fontFamily"),
+      fontSize: document.getElementById("fontSize"),
+      fontSizeVal: document.getElementById("fontSizeVal"),
+      opacity: document.getElementById("opacity"),
+      opacityVal: document.getElementById("opacityVal"),
+      fontColor: document.getElementById("fontColor"),
+      angle: document.getElementById("angle"),
+      angleVal: document.getElementById("angleVal"),
+      gap: document.getElementById("gap"),
+      orderMode: document.getElementById("orderMode"),
+      reverseFlow: document.getElementById("reverseFlow"),
+      flipAngle: document.getElementById("flipAngle"),
+      renderBtn: document.getElementById("renderBtn"),
+      clearBtn: document.getElementById("clearBtn"),
+      downloadAllBtn: document.getElementById("downloadAllBtn"),
+      countInfo: document.getElementById("countInfo"),
+      resultArea: document.getElementById("resultArea"),
+      previewModal: document.getElementById("previewModal"),
+      previewImage: document.getElementById("previewImage"),
+      previewName: document.getElementById("previewName"),
+      previewClose: document.getElementById("previewClose")
+    };
+
+    let processedList = [];
+
+    function updateRangeLabel() {
+      dom.fontSizeVal.textContent = `${dom.fontSize.value}px`;
+      dom.opacityVal.textContent = Number(dom.opacity.value).toFixed(2);
+      dom.angleVal.textContent = `${dom.angle.value}°`;
+    }
+
+    function getWatermarkText() {
+      const text = (dom.wmText.value || "").trim() || "水印";
+      if (dom.orderMode.value === "reverse") {
+        return [...text].reverse().join("");
+      }
+      return text;
+    }
+
+    function drawWatermark(ctx, width, height, options) {
+      const text = options.text;
+      const fontSize = options.fontSize;
+      const fontFamily = options.fontFamily;
+      const opacity = options.opacity;
+      const color = options.color;
+      const gap = options.gap;
+      const angleDeg = options.angleDeg;
+      const reverseFlow = options.reverseFlow;
+
+      ctx.save();
+      ctx.font = `700 ${fontSize}px "${fontFamily}"`;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = opacity;
+      ctx.textBaseline = "middle";
+
+      const metrics = ctx.measureText(text);
+      const textWidth = Math.max(metrics.width, 40);
+      const stepX = textWidth + gap;
+      const stepY = fontSize + gap;
+      const drawAngle = angleDeg * Math.PI / 180;
+
+      ctx.translate(width / 2, height / 2);
+      ctx.rotate(drawAngle);
+      ctx.translate(-width / 2, -height / 2);
+
+      const startX = reverseFlow ? width + stepX : -width;
+      const endX = reverseFlow ? -width : width * 2;
+      const xStep = reverseFlow ? -stepX : stepX;
+
+      for (let y = -height; y < height * 2; y += stepY) {
+        for (let x = startX; reverseFlow ? x > endX : x < endX; x += xStep) {
+          ctx.fillText(text, x, y);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function loadImage(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error(`无法读取图片: ${file.name}`));
+        };
+        img.src = url;
+      });
+    }
+
+    async function renderOne(file, options) {
+      const img = await loadImage(file);
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext("2d");
+
+      ctx.drawImage(img, 0, 0);
+      drawWatermark(ctx, canvas.width, canvas.height, options);
+
+      return {
+        name: file.name.replace(/\.[^/.]+$/, "") + "_watermark.png",
+        width: canvas.width,
+        height: canvas.height,
+        dataUrl: canvas.toDataURL("image/png")
+      };
+    }
+
+    function createCard(item) {
+      const card = document.createElement("article");
+      card.className = "card";
+
+      const thumb = document.createElement("div");
+      thumb.className = "thumb";
+
+      const img = document.createElement("img");
+      img.alt = item.name;
+      img.src = item.dataUrl;
+      thumb.appendChild(img);
+      thumb.addEventListener("click", () => openPreview(item));
+
+      const body = document.createElement("div");
+      body.className = "card-body";
+
+      const name = document.createElement("p");
+      name.className = "name";
+      name.title = item.name;
+      name.textContent = item.name;
+
+      const size = document.createElement("p");
+      size.className = "small";
+      size.textContent = `${item.width} × ${item.height}`;
+
+      const btn = document.createElement("button");
+      btn.className = "download";
+      btn.type = "button";
+      btn.textContent = "下载这张";
+      btn.addEventListener("click", () => {
+        downloadFile(item.dataUrl, item.name);
+      });
+
+      body.appendChild(name);
+      body.appendChild(size);
+      body.appendChild(btn);
+      card.appendChild(thumb);
+      card.appendChild(body);
+      return card;
+    }
+
+    function openPreview(item) {
+      dom.previewImage.src = item.dataUrl;
+      dom.previewImage.alt = item.name;
+      dom.previewName.textContent = item.name;
+      dom.previewModal.classList.add("is-open");
+      dom.previewModal.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closePreview() {
+      dom.previewModal.classList.remove("is-open");
+      dom.previewModal.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+    }
+
+    function downloadFile(dataUrl, filename) {
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+
+    async function renderAll() {
+      const files = [...dom.files.files];
+      if (!files.length) {
+        alert("请先上传至少一张图片。");
+        return;
+      }
+
+      dom.renderBtn.disabled = true;
+      dom.renderBtn.textContent = "处理中...";
+
+      const baseAngle = Number(dom.angle.value);
+      const options = {
+        text: getWatermarkText(),
+        fontFamily: dom.fontFamily.value,
+        fontSize: Number(dom.fontSize.value),
+        opacity: Number(dom.opacity.value),
+        color: dom.fontColor.value,
+        gap: Number(dom.gap.value),
+        angleDeg: dom.flipAngle.checked ? -baseAngle : baseAngle,
+        reverseFlow: dom.reverseFlow.checked
+      };
+
+      const list = [];
+      for (const file of files) {
+        try {
+          list.push(await renderOne(file, options));
+        } catch (error) {
+          console.error(error);
+        }
+      }
+      processedList = list;
+      renderResult();
+
+      dom.renderBtn.disabled = false;
+      dom.renderBtn.textContent = "生成预览";
+    }
+
+    function renderResult() {
+      dom.countInfo.textContent = `已上传 ${dom.files.files.length} 张`;
+
+      if (!processedList.length) {
+        dom.resultArea.className = "empty";
+        dom.resultArea.textContent = "暂无可展示结果，请重新生成。";
+        return;
+      }
+
+      const grid = document.createElement("div");
+      grid.className = "grid";
+      processedList.forEach((item) => grid.appendChild(createCard(item)));
+
+      dom.resultArea.className = "";
+      dom.resultArea.innerHTML = "";
+      dom.resultArea.appendChild(grid);
+    }
+
+    function clearAll() {
+      dom.files.value = "";
+      processedList = [];
+      dom.countInfo.textContent = "已上传 0 张";
+      dom.resultArea.className = "empty";
+      dom.resultArea.textContent = "请先上传图片并点击“生成预览”。";
+    }
+
+    function downloadAll() {
+      if (!processedList.length) {
+        alert("请先生成水印图片。");
+        return;
+      }
+      processedList.forEach((item, index) => {
+        setTimeout(() => downloadFile(item.dataUrl, item.name), index * 180);
+      });
+    }
+
+    dom.fontSize.addEventListener("input", updateRangeLabel);
+    dom.opacity.addEventListener("input", updateRangeLabel);
+    dom.angle.addEventListener("input", updateRangeLabel);
+    dom.files.addEventListener("change", () => {
+      dom.countInfo.textContent = `已上传 ${dom.files.files.length} 张`;
+    });
+    dom.renderBtn.addEventListener("click", renderAll);
+    dom.clearBtn.addEventListener("click", clearAll);
+    dom.downloadAllBtn.addEventListener("click", downloadAll);
+    dom.previewClose.addEventListener("click", closePreview);
+    dom.previewModal.addEventListener("click", (event) => {
+      if (event.target === dom.previewModal) {
+        closePreview();
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && dom.previewModal.classList.contains("is-open")) {
+        closePreview();
+      }
+    });
+
+    updateRangeLabel();
+  </script>
+</body>
+</html>
